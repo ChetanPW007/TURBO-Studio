@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TURBO-Studio - C Code Structure Visualizer</title>
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="TURBO-Studio (Tokenization, Understanding, Representation and Behavior Visualization Studio) - An interactive compiler analysis tool that visualizes Tokenization, AST, CFG, DFG, and CPG for C programs.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay d-none">
+        <div class="spinner-container text-center">
+            <div class="spinner-border text-primary" role="status" style="width: 3.5rem; height: 3.5rem;">
+                <span class="visually-hidden">Analyzing...</span>
+            </div>
+            <h5 class="mt-4 text-light tracking-wide">COMPILING & ANALYZING CODE...</h5>
+            <p class="text-secondary small">Generating Tokenization, AST, CFG, DFG, and CPG overlays</p>
+        </div>
+    </div>
+
+    <div class="container-fluid p-0 d-flex align-items-stretch min-vh-100">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar-wrapper d-flex flex-column justify-content-between p-3 border-end">
+            <div>
+                <!-- Brand logo -->
+                <div class="brand-logo d-flex align-items-center gap-2 mb-4 px-2">
+                    <div class="logo-icon bg-gradient-primary text-white d-flex align-items-center justify-content-center">
+                        <i class="bi bi-cpu-fill fs-4"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 fw-bold tracking-wide text-gradient">TURBO</h4>
+                        <span class="text-secondary small-text fw-semibold">Compiler Studio</span>
+                    </div>
+                </div>
+
+                <hr class="border-secondary opacity-25">
+
+                <!-- Navigation List -->
+                <nav class="nav flex-column gap-1 mb-4" id="mainSidebarTabs" role="tablist">
+                    <button class="nav-link active d-flex align-items-center gap-3 px-3 py-2-5 rounded-3 border-0 text-start w-100" 
+                            id="tab-dashboard" data-bs-target="#panel-dashboard" type="button" role="tab" aria-selected="true">
+                        <i class="bi bi-grid-1x2-fill"></i>
+                        <span>Dashboard & Stats</span>
+                    </button>
+                    <button class="nav-link d-flex align-items-center gap-3 px-3 py-2-5 rounded-3 border-0 text-start w-100" 
+                            id="tab-tokens" data-bs-target="#panel-tokens" type="button" role="tab" aria-selected="false">
+                        <i class="bi bi-list-columns-reverse"></i>
+                        <span>Tokenization (Lex)</span>
+                    </button>
+                    <button class="nav-link d-flex align-items-center gap-3 px-3 py-2-5 rounded-3 border-0 text-start w-100" 
+                            id="tab-ast" data-bs-target="#panel-ast" type="button" role="tab" aria-selected="false">
+                        <i class="bi bi-diagram-3-fill"></i>
+                        <span>Abstract Syntax Tree</span>
+                    </button>
+                    <button class="nav-link d-flex align-items-center gap-3 px-3 py-2-5 rounded-3 border-0 text-start w-100" 
+                            id="tab-cfg" data-bs-target="#panel-cfg" type="button" role="tab" aria-selected="false">
+                        <i class="bi bi-bezier2"></i>
+                        <span>Control Flow Graph</span>
+                    </button>
+                    <button class="nav-link d-flex align-items-center gap-3 px-3 py-2-5 rounded-3 border-0 text-start w-100" 
+                            id="tab-dfg" data-bs-target="#panel-dfg" type="button" role="tab" aria-selected="false">
+                        <i class="bi bi-arrow-down-up"></i>
+                        <span>Data Flow Graph</span>
+                    </button>
+                    <button class="nav-link d-flex align-items-center gap-3 px-3 py-2-5 rounded-3 border-0 text-start w-100" 
+                            id="tab-cpg" data-bs-target="#panel-cpg" type="button" role="tab" aria-selected="false">
+                        <i class="bi bi-bounding-box-circles"></i>
+                        <span>Code Property Graph</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Theme Toggle & Project Info -->
+            <div class="sidebar-footer">
+                <div class="theme-card p-3 rounded-3 mb-3 border">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small fw-semibold text-secondary">Dark Mode</span>
+                        <div class="form-check form-switch p-0 m-0">
+                            <input class="form-check-input theme-toggle-switch" type="checkbox" id="themeToggleSwitch" checked>
+                        </div>
+                    </div>
+                </div>
+                <div class="px-2 text-center text-secondary small-text">
+                    <p class="mb-0">TURBO-Studio v1.0.0</p>
+                    <p class="mb-0 text-muted">Automata & Compilers Project</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard Viewport -->
+        <main class="main-content flex-grow-1 p-4 d-flex flex-column overflow-y-auto">
+            
+            <!-- Top Header Bar -->
+            <header class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+                <div>
+                    <h1 class="h3 fw-bold mb-0 text-gradient">Tokenization, Understanding, Representation & Behavior Studio</h1>
+                    <p class="text-secondary small mb-0">Deep static code analysis and graph visualizations for C programs</p>
+                </div>
+                <div id="statusIndicator" class="badge-status d-flex align-items-center gap-2 px-3 py-2 rounded-pill bg-body-tertiary border">
+                    <span class="status-dot bg-warning"></span>
+                    <span class="status-text fw-semibold small text-secondary">Awaiting Code Submission</span>
+                </div>
+            </header>
+
+            <!-- Grid Layout: Left Input Panel, Right Results Panel -->
+            <div class="row g-4 flex-grow-1 align-items-stretch">
+                
+                <!-- Left Pane: C Code Input & Controls -->
+                <div class="col-lg-4 col-xl-3 d-flex flex-column">
+                    <div class="card card-glass flex-grow-1 d-flex flex-column h-100 shadow-sm border">
+                        <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                            <span class="fw-bold tracking-wide d-flex align-items-center gap-2">
+                                <i class="bi bi-file-earmark-code-fill text-primary"></i>
+                                C SOURCE CODE
+                            </span>
+                            <div class="dropdown">
+                                <button class="btn btn-xs btn-outline-secondary dropdown-toggle" type="button" id="loadSampleDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Samples
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border" aria-labelledby="loadSampleDropdown">
+                                    <li><button class="dropdown-item py-2" type="button" onclick="loadSampleCode('math')">Simple Math & Returns</button></li>
+                                    <li><button class="dropdown-item py-2" type="button" onclick="loadSampleCode('if_else')">Max Function (If-Else)</button></li>
+                                    <li><button class="dropdown-item py-2" type="button" onclick="loadSampleCode('loop')">Sum of N (For Loop)</button></li>
+                                    <li><button class="dropdown-item py-2" type="button" onclick="loadSampleCode('loop_nested')">Nested Loops</button></li>
+                                    <li><button class="dropdown-item py-2" type="button" onclick="loadSampleCode('switch_case')">Grade Evaluator (Switch)</button></li>
+                                </ul class="dropdown-menu">
+                            </div>
+                        </div>
+                        
+                        <div class="card-body p-0 flex-grow-1 position-relative editor-container d-flex flex-column">
+                            <textarea id="cCodeTextarea" class="code-textarea flex-grow-1 p-3 font-monospace border-0" 
+                                      placeholder="// Enter C program here...&#10;int main() {&#10;    int x = 10;&#10;    return x;&#10;}" 
+                                      spellcheck="false"></textarea>
+                        </div>
+                        
+                        <div class="card-footer bg-transparent border-top p-3 d-flex flex-column gap-2">
+                            <button id="btnAnalyze" class="btn btn-primary bg-gradient-primary border-0 py-2-5 w-100 fw-semibold d-flex justify-content-center align-items-center gap-2">
+                                <i class="bi bi-play-fill"></i>
+                                ANALYZE CODE
+                            </button>
+                            <div class="d-flex gap-2">
+                                <button id="btnClear" class="btn btn-outline-danger py-2 flex-grow-1 fw-medium">
+                                    <i class="bi bi-trash3-fill me-1"></i> Clear
+                                </button>
+                                <button id="btnLoadSample" class="btn btn-outline-secondary py-2 flex-grow-1 fw-medium" onclick="loadSampleCode('math')">
+                                    <i class="bi bi-arrow-repeat me-1"></i> Sample
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Pane: Multi-tab Analysis Dashboard -->
+                <div class="col-lg-8 col-xl-9 d-flex flex-column">
+                    <div class="tab-content flex-grow-1" id="mainTabPanels">
+                        
+                        <!-- Panel 1: Dashboard Overview / Statistics -->
+                        <div class="tab-pane fade show active h-100" id="panel-dashboard" role="tabpanel">
+                            <div class="d-flex flex-column justify-content-between h-100 gap-4">
+                                
+                                <!-- Alert for user actions -->
+                                <div id="dashboardAlert" class="alert alert-info border-info-subtle d-flex align-items-center gap-3 py-3 rounded-3" role="alert">
+                                    <i class="bi bi-info-circle-fill fs-4 flex-shrink-0 text-info"></i>
+                                    <div>
+                                        <h6 class="alert-heading fw-bold mb-1">Awaiting Code Submission</h6>
+                                        <p class="mb-0 small">Paste a custom C program snippet in the editor on the left and click <strong>Analyze Code</strong> or select a <strong>Sample</strong> program to begin compiler analysis.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Statistics Grid -->
+                                <div class="row g-3" id="statsGrid">
+                                    <!-- Stat Card 1 -->
+                                    <div class="col-md-4">
+                                        <div class="card card-stat p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="text-secondary small-text fw-bold text-uppercase">Lines of Code</span>
+                                                    <h3 class="mb-0 fw-bold mt-1" id="stat-lines">0</h3>
+                                                </div>
+                                                <div class="stat-icon bg-blue-subtle text-blue rounded-3"><i class="bi bi-text-left"></i></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Stat Card 2 -->
+                                    <div class="col-md-4">
+                                        <div class="card card-stat p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="text-secondary small-text fw-bold text-uppercase">Total Tokens</span>
+                                                    <h3 class="mb-0 fw-bold mt-1" id="stat-tokens">0</h3>
+                                                </div>
+                                                <div class="stat-icon bg-indigo-subtle text-indigo rounded-3"><i class="bi bi-hash"></i></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Stat Card 3 -->
+                                    <div class="col-md-4">
+                                        <div class="card card-stat p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="text-secondary small-text fw-bold text-uppercase">Unique Variables</span>
+                                                    <h3 class="mb-0 fw-bold mt-1" id="stat-variables">0</h3>
+                                                </div>
+                                                <div class="stat-icon bg-purple-subtle text-purple rounded-3"><i class="bi bi-tag-fill"></i></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Stat Card 4 -->
+                                    <div class="col-md-4">
+                                        <div class="card card-stat p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="text-secondary small-text fw-bold text-uppercase">Total Operators</span>
+                                                    <h3 class="mb-0 fw-bold mt-1" id="stat-operators">0</h3>
+                                                </div>
+                                                <div class="stat-icon bg-pink-subtle text-pink rounded-3"><i class="bi bi-plus-slash-minus"></i></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Stat Card 5 -->
+                                    <div class="col-md-4">
+                                        <div class="card card-stat p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="text-secondary small-text fw-bold text-uppercase">Conditions</span>
+                                                    <h3 class="mb-0 fw-bold mt-1" id="stat-conditions">0</h3>
+                                                </div>
+                                                <div class="stat-icon bg-orange-subtle text-orange rounded-3"><i class="bi bi-question-diamond-fill"></i></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Stat Card 6 -->
+                                    <div class="col-md-4">
+                                        <div class="card card-stat p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="text-secondary small-text fw-bold text-uppercase">Total Loops</span>
+                                                    <h3 class="mb-0 fw-bold mt-1" id="stat-loops">0</h3>
+                                                </div>
+                                                <div class="stat-icon bg-yellow-subtle text-yellow rounded-3"><i class="bi bi-arrow-repeat"></i></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Stat Card 7 -->
+                                    <div class="col-md-4">
+                                        <div class="card card-stat p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="text-secondary small-text fw-bold text-uppercase">AST Nodes</span>
+                                                    <h3 class="mb-0 fw-bold mt-1" id="stat-ast-nodes">0</h3>
+                                                </div>
+                                                <div class="stat-icon bg-teal-subtle text-teal rounded-3"><i class="bi bi-diagram-3"></i></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Stat Card 8 -->
+                                    <div class="col-md-4">
+                                        <div class="card card-stat p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="text-secondary small-text fw-bold text-uppercase">CFG Nodes</span>
+                                                    <h3 class="mb-0 fw-bold mt-1" id="stat-cfg-nodes">0</h3>
+                                                </div>
+                                                <div class="stat-icon bg-green-subtle text-green rounded-3"><i class="bi bi-bezier2"></i></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Stat Card 9 -->
+                                    <div class="col-md-4">
+                                        <div class="card card-stat p-3 rounded-3 border">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <span class="text-secondary small-text fw-bold text-uppercase">DFG Connections</span>
+                                                    <h3 class="mb-0 fw-bold mt-1" id="stat-dfg-connections">0</h3>
+                                                </div>
+                                                <div class="stat-icon bg-red-subtle text-red rounded-3"><i class="bi bi-link-45deg"></i></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Introduction & Overview Card -->
+                                <div class="card card-glass flex-grow-1 border">
+                                    <div class="card-header bg-transparent py-3 border-bottom fw-bold tracking-wide">
+                                        <i class="bi bi-info-square-fill text-primary me-2"></i> UNDERSTANDING THE ANALYSIS MODULES
+                                    </div>
+                                    <div class="card-body overflow-y-auto">
+                                        <div class="row g-4">
+                                            <div class="col-md-6">
+                                                <div class="d-flex gap-3">
+                                                    <div class="text-primary fs-3"><i class="bi bi-list-columns-reverse"></i></div>
+                                                    <div>
+                                                        <h6 class="fw-bold mb-1">1. Tokenization (Lexical)</h6>
+                                                        <p class="text-secondary small mb-0">Performs lexical scanning to dissect the C code into fundamental components (Tokens) categorized as keywords, identifiers, constants, operators, symbols, or delimiters.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="d-flex gap-3">
+                                                    <div class="text-indigo fs-3"><i class="bi bi-diagram-3"></i></div>
+                                                    <div>
+                                                        <h6 class="fw-bold mb-1">2. Abstract Syntax Tree (AST)</h6>
+                                                        <p class="text-secondary small mb-0">Parses the lexical stream into a hierarchical syntax tree. Nodes represent operators, variables, loops, control checks, and nested statements showing program structure.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="d-flex gap-3">
+                                                    <div class="text-green fs-3"><i class="bi bi-bezier2"></i></div>
+                                                    <div>
+                                                        <h6 class="fw-bold mb-1">3. Control Flow Graph (CFG)</h6>
+                                                        <p class="text-secondary small mb-0">Computes loops (`for`, `while`, `do-while`) and branching structures (`if`, `switch-case`) to visualize all possible sequential execution pathways in a control graph.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="d-flex gap-3">
+                                                    <div class="text-purple fs-3"><i class="bi bi-arrow-down-up"></i></div>
+                                                    <div>
+                                                        <h6 class="fw-bold mb-1">4. Data Flow Graph (DFG)</h6>
+                                                        <p class="text-secondary small mb-0">Traces definitions and uses of variables dynamically. Highlights variable assignments (write/def) and how they flow down to reach subsequent evaluations (read/use).</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-12">
+                                                <hr class="opacity-10 my-1">
+                                                <div class="d-flex gap-3">
+                                                    <div class="text-gradient fs-3"><i class="bi bi-bounding-box-circles"></i></div>
+                                                    <div>
+                                                        <h6 class="fw-bold mb-1">5. Code Property Graph (CPG)</h6>
+                                                        <p class="text-secondary small mb-0">Unifies the AST, CFG, and DFG representations into a single multi-dimensional directed graph overlay. Allows toggleable analysis of syntax structure, control flow paths, and data dependencies simultaneously on the same visualization canvas.</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel 2: Tokenization Table -->
+                        <div class="tab-pane fade h-100" id="panel-tokens" role="tabpanel">
+                            <div class="card card-glass h-100 border d-flex flex-column">
+                                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold tracking-wide">
+                                        <i class="bi bi-list-columns-reverse text-primary me-2"></i>
+                                        LEXICAL TOKEN LIST
+                                    </span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input type="text" id="tokenSearchInput" class="form-control form-control-sm" placeholder="Filter tokens...">
+                                    </div>
+                                </div>
+                                <div class="card-body p-0 overflow-y-auto flex-grow-1">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover table-striped mb-0" id="tokensTable">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th style="width: 10%">Index</th>
+                                                    <th style="width: 15%">Position (L:C)</th>
+                                                    <th style="width: 35%">Token Value</th>
+                                                    <th style="width: 40%">Token Type</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="tokensTableBody">
+                                                <tr>
+                                                    <td colspan="4" class="text-center text-secondary py-5">
+                                                        <i class="bi bi-slash-circle fs-3 d-block mb-3 text-secondary"></i>
+                                                        No code analyzed yet.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel 3: AST Visualizer & JSON Explorer -->
+                        <div class="tab-pane fade h-100" id="panel-ast" role="tabpanel">
+                            <div class="row g-4 h-100 align-items-stretch">
+                                <div class="col-xl-8 h-100 d-flex flex-column">
+                                    <div class="card card-glass flex-grow-1 border d-flex flex-column">
+                                        <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold tracking-wide"><i class="bi bi-diagram-3-fill text-primary me-2"></i>AST VISUALIZATION</span>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-secondary" onclick="resetGraph('ast')"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+                                                <button class="btn btn-outline-secondary" onclick="fitGraph('ast')"><i class="bi bi-fullscreen"></i> Fit</button>
+                                            </div>
+                                        </div>
+                                        <div class="card-body p-0 flex-grow-1 graph-canvas-container" id="ast-canvas">
+                                            <!-- Cytoscape renders here -->
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-xl-4 h-100 d-flex flex-column">
+                                    <div class="card card-glass flex-grow-1 border d-flex flex-column">
+                                        <div class="card-header bg-transparent border-bottom py-3 fw-bold tracking-wide">
+                                            <i class="bi bi-braces text-primary me-2"></i>AST JSON EXPLORER
+                                        </div>
+                                        <div class="card-body overflow-y-auto flex-grow-1 p-3">
+                                            <pre class="mb-0"><code id="astJsonView" class="font-monospace text-secondary small">Click Analyze to view hierarchical JSON structure...</code></pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel 4: CFG Visualizer -->
+                        <div class="tab-pane fade h-100" id="panel-cfg" role="tabpanel">
+                            <div class="card card-glass h-100 border d-flex flex-column">
+                                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold tracking-wide"><i class="bi bi-bezier2 text-success me-2"></i>CONTROL FLOW GRAPH</span>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="small-text d-flex gap-2">
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle">Entry/Exit</span>
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Statement</span>
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Condition</span>
+                                        </div>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-secondary" onclick="resetGraph('cfg')"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+                                            <button class="btn btn-outline-secondary" onclick="fitGraph('cfg')"><i class="bi bi-fullscreen"></i> Fit</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-body p-0 flex-grow-1 graph-canvas-container" id="cfg-canvas">
+                                    <!-- Cytoscape renders here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel 5: DFG Visualizer -->
+                        <div class="tab-pane fade h-100" id="panel-dfg" role="tabpanel">
+                            <div class="card card-glass h-100 border d-flex flex-column">
+                                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold tracking-wide"><i class="bi bi-arrow-down-up text-purple me-2"></i>DATA FLOW GRAPH</span>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-secondary" onclick="resetGraph('dfg')"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+                                        <button class="btn btn-outline-secondary" onclick="fitGraph('dfg')"><i class="bi bi-fullscreen"></i> Fit</button>
+                                    </div>
+                                </div>
+                                <div class="card-body p-0 flex-grow-1 graph-canvas-container" id="dfg-canvas">
+                                    <!-- Cytoscape renders here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Panel 6: CPG Visualizer -->
+                        <div class="tab-pane fade h-100" id="panel-cpg" role="tabpanel">
+                            <div class="row g-4 h-100 align-items-stretch">
+                                <div class="col-xl-9 h-100 d-flex flex-column">
+                                    <div class="card card-glass flex-grow-1 border d-flex flex-column">
+                                        <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                                            <span class="fw-bold tracking-wide"><i class="bi bi-bounding-box-circles text-gradient me-2"></i>CPG MULTI-RELATION OVERLAY</span>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-secondary" onclick="resetGraph('cpg')"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+                                                <button class="btn btn-outline-secondary" onclick="fitGraph('cpg')"><i class="bi bi-fullscreen"></i> Fit</button>
+                                            </div>
+                                        </div>
+                                        <div class="card-body p-0 flex-grow-1 graph-canvas-container" id="cpg-canvas">
+                                            <!-- Cytoscape renders here -->
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-xl-3 h-100 d-flex flex-column gap-3">
+                                    
+                                    <!-- Layer Controls -->
+                                    <div class="card card-glass border">
+                                        <div class="card-header bg-transparent py-3 border-bottom fw-bold tracking-wide">
+                                            <i class="bi bi-layers-fill text-primary me-2"></i>RELATION LAYERS
+                                        </div>
+                                        <div class="card-body p-3">
+                                            <p class="text-secondary small mb-3">Toggle visibility of program relationships on the CPG nodes:</p>
+                                            
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input cpg-layer-toggle" type="checkbox" id="cpgLayerAST" data-relation="AST" checked>
+                                                <label class="form-check-label fw-semibold" for="cpgLayerAST">
+                                                    <span class="color-indicator" style="background-color: #6c757d;"></span>
+                                                    AST Syntax Parent-Child
+                                                </label>
+                                            </div>
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input cpg-layer-toggle" type="checkbox" id="cpgLayerCFG" data-relation="CFG" checked>
+                                                <label class="form-check-label fw-semibold" for="cpgLayerCFG">
+                                                    <span class="color-indicator" style="background-color: #28a745; border-style: dashed; border-width: 2px;"></span>
+                                                    CFG Execution Paths
+                                                </label>
+                                            </div>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input cpg-layer-toggle" type="checkbox" id="cpgLayerDFG" data-relation="DFG" checked>
+                                                <label class="form-check-label fw-semibold" for="cpgLayerDFG">
+                                                    <span class="color-indicator" style="background-color: #8a2be2; border-style: dotted; border-width: 2px;"></span>
+                                                    DFG Data Dependencies
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- CPG Legend Details -->
+                                    <div class="card card-glass flex-grow-1 border overflow-y-auto">
+                                        <div class="card-header bg-transparent py-3 border-bottom fw-bold tracking-wide">
+                                            <i class="bi bi-info-circle text-primary me-2"></i>GRAPH LEGEND
+                                        </div>
+                                        <div class="card-body p-3 small">
+                                            <div class="d-flex flex-column gap-3">
+                                                <div>
+                                                    <span class="fw-bold d-block text-secondary text-uppercase mb-1" style="font-size: 0.7rem;">AST (Grey Solid)</span>
+                                                    Shows standard syntax hierarchy. An edge indicates a nested grammatical construct (e.g. statement inside a loop block).
+                                                </div>
+                                                <hr class="opacity-10 m-0">
+                                                <div>
+                                                    <span class="fw-bold d-block text-success text-uppercase mb-1" style="font-size: 0.7rem;">CFG (Green Dashed)</span>
+                                                    Shows order of execution. Edges connect statement nodes in chronological order, with branches labeled <code>True</code> / <code>False</code>.
+                                                </div>
+                                                <hr class="opacity-10 m-0">
+                                                <div>
+                                                    <span class="fw-bold d-block text-purple text-uppercase mb-1" style="font-size: 0.7rem;">DFG (Purple Dotted)</span>
+                                                    Shows variable data flows. Directed edges point from the location where a variable is assigned (DEF) to where it is evaluated (USE).
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </main>
+        
+    </div>
+
+    <!-- External Libraries (CDNs) -->
+    <!-- Bootstrap 5 Bundle JS (includes Popper) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+    
+    <!-- Cytoscape.js Core -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.29.2/cytoscape.min.js"></script>
+    <!-- Dagre Layout engine for graphs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dagre/0.8.5/dagre.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/cytoscape-dagre@2.5.0/cytoscape-dagre.min.js"></script>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
